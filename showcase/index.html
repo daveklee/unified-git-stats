@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Unified Git Stats — Multi-Account GitHub Code Activity Page</title>
+  <meta name="description" content="Generate a free, auto-updating unified GitHub stats page across multiple accounts — exact +/- lines, languages, streaks, and embeddable Web Component hosted free on GitHub Pages.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Unified Git Stats — Multi-Account GitHub Code Activity Page">
+  <meta property="og:description" content="Merge multiple GitHub accounts into one free, auto-updating code activity dashboard with exact +/- lines, languages, streaks, and an embeddable Web Component.">
+  <meta property="og:url" content="https://daveklee.github.io/unified-git-stats/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Crect x='5' y='5' width='9' height='9' rx='2.5' fill='%2334d399'/%3E%3Crect x='18' y='5' width='9' height='9' rx='2.5' fill='%2334d399' fill-opacity='.45'/%3E%3Crect x='5' y='18' width='9' height='9' rx='2.5' fill='%23a78bfa' fill-opacity='.7'/%3E%3Crect x='18' y='18' width='9' height='9' rx='2.5' fill='%2334d399'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="showcase.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="sc-topbar">
+    <div class="sc-topbar-inner">
+      <a href="index.html" class="sc-brand">
+        <span class="sc-dot" aria-hidden="true"></span>
+        <span>Unified Git Stats</span>
+      </a>
+
+      <nav class="sc-nav" aria-label="Primary navigation">
+        <a href="#live-preview">Live Preview</a>
+        <a href="#examples">Examples</a>
+        <a href="#quick-start">Quick Start</a>
+        <a href="https://github.com/daveklee/unified-git-stats" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+
+      <div class="sc-topbar-actions">
+        <button type="button" id="themeToggle" class="sc-btn-ghost" aria-label="Toggle color theme">
+          <span class="theme-when-dark" aria-hidden="true">☀︎ Light</span>
+          <span class="theme-when-light" aria-hidden="true">☾ Dark</span>
+          <span class="visually-hidden theme-when-dark">Switch to light theme</span>
+          <span class="visually-hidden theme-when-light">Switch to dark theme</span>
+        </button>
+        <a class="sc-btn-ghost" href="https://github.com/daveklee/unified-git-stats/generate" target="_blank" rel="noopener noreferrer">
+          Use Template ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="sc-main" tabindex="-1">
+    <section class="sc-hero" aria-label="Introduction">
+      <div class="sc-hero-glow" aria-hidden="true"></div>
+      <div class="sc-hero-inner">
+        <div class="sc-eyebrow">
+          <span class="sc-dot" aria-hidden="true"></span>
+          <span>Zero Dependencies · $0 Hosting on GitHub Pages · Open Source (MIT)</span>
+        </div>
+        <h1 class="sc-hero-title">All your GitHub accounts, one unified code activity page.</h1>
+        <p class="sc-hero-lead">
+          Merge personal, work, studio, and open-source GitHub accounts into a single interactive dashboard — exact <code>+/-</code> line diffs, languages, coding rhythms, and streaks aggregated directly from git history and refreshed weekly via GitHub Actions.
+        </p>
+
+        <div class="sc-cmd-row">
+          <div class="sc-cmd-pill">
+            <span class="sc-cmd-prompt">$</span>
+            <code>npx unified-git-stats</code>
+            <button type="button" class="sc-copy-chip" data-copy-text="npx unified-git-stats">Copy</button>
+          </div>
+          <span class="sc-section-sub" style="margin:0">Requires Node 18.18+ &amp; git</span>
+        </div>
+
+        <div class="sc-hero-ctas">
+          <a class="sc-btn-primary" href="https://github.com/daveklee/unified-git-stats/generate" target="_blank" rel="noopener noreferrer">
+            Use this template on GitHub ↗
+          </a>
+          <a class="sc-btn-secondary" href="#examples">
+            Browse 3 Live Examples ↓
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="live-preview" aria-label="Interactive live preview">
+      <div class="sc-section-head">
+        <div>
+          <h2 class="sc-section-title">Interactive Output Preview</h2>
+          <p class="sc-section-sub">Switch between multi-account personas and dashboard vs. compact embed modes — rendered live by <code>&lt;github-yearly-stats&gt;</code>.</p>
+        </div>
+
+        <div class="sc-controls">
+          <div class="sc-segmented" role="group" aria-label="Sample persona">
+            <button type="button" class="sc-seg-btn" data-preview-dataset="duo" aria-pressed="true">2 Accounts (Personal + Work)</button>
+            <button type="button" class="sc-seg-btn" data-preview-dataset="triple" aria-pressed="false">3 Accounts (Multi-Year)</button>
+          </div>
+          <div class="sc-segmented" role="group" aria-label="Display mode">
+            <button type="button" class="sc-seg-btn" data-preview-mode="full" aria-pressed="true">Full Dashboard</button>
+            <button type="button" class="sc-seg-btn" data-preview-mode="calendar" aria-pressed="false">Compact Calendar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sc-preview-stage">
+        <github-yearly-stats
+          id="livePreviewWidget"
+          class="ugs-widget"
+          src="data/duo-builder.json"
+          mode="full"
+          href="examples/duo-builder.html"
+          cta-label="Explore Full Stats"
+          default-year="last-12-months"
+          default-account="all"
+          theme="auto"
+          hide-header
+          hide-theme-toggle
+        ></github-yearly-stats>
+      </div>
+      <div class="sc-preview-foot">
+        <span id="previewCaption">Viewing Alex Rivera (@alex-personal + @alex-work) · 2 accounts · 18 months</span>
+        <a id="previewOpenExample" class="sc-inline-link" href="examples/duo-builder.html">Open 2-account example page →</a>
+      </div>
+    </section>
+
+    <section id="examples" aria-label="Sample output pages">
+      <div class="sc-section-head">
+        <div>
+          <h2 class="sc-section-title">Sample Pages You Can Host</h2>
+          <p class="sc-section-sub">Every example below is pure static HTML/JS/JSON served straight from GitHub Pages.</p>
+        </div>
+      </div>
+
+      <div class="sc-grid-3">
+        <article class="sc-card">
+          <div>
+            <span class="sc-card-tag">Example 1 · Full Page</span>
+            <h3 style="margin-top:12px">2-Account Builder</h3>
+            <p style="margin-top:8px">
+              Combines a personal account and a studio/work account with stacked monthly velocity, account comparison bars, and aggregated private repos.
+            </p>
+            <div class="sc-swatch-row" style="margin-top:14px">
+              <span class="sc-acc-badge"><span class="sc-acc-dot" style="background:#34d399"></span>@alex-personal</span>
+              <span class="sc-acc-badge"><span class="sc-acc-dot" style="background:#a78bfa"></span>@alex-work</span>
+            </div>
+          </div>
+          <a class="sc-inline-link" href="examples/duo-builder.html">Open live page →</a>
+        </article>
+
+        <article class="sc-card">
+          <div>
+            <span class="sc-card-tag">Example 2 · Multi-Year</span>
+            <h3 style="margin-top:12px">3-Account Stack</h3>
+            <p style="margin-top:8px">
+              Unifies Open Source, Startup, and Studio accounts across 3 calendar years (2024–2026) with per-account scopes and "By Account" heatmap coloring.
+            </p>
+            <div class="sc-swatch-row" style="margin-top:14px">
+              <span class="sc-acc-badge"><span class="sc-acc-dot" style="background:#34d399"></span>@maya-oss</span>
+              <span class="sc-acc-badge"><span class="sc-acc-dot" style="background:#38bdf8"></span>@maya-startup</span>
+              <span class="sc-acc-badge"><span class="sc-acc-dot" style="background:#fb923c"></span>@maya-agency</span>
+            </div>
+          </div>
+          <a class="sc-inline-link" href="examples/triple-stack.html">Open live page →</a>
+        </article>
+
+        <article class="sc-card">
+          <div>
+            <span class="sc-card-tag">Example 3 · Embed Mode</span>
+            <h3 style="margin-top:12px">Portfolio Calendar Embed</h3>
+            <p style="margin-top:8px">
+              See how the compact <code>mode="calendar"</code> Web Component drops into an existing personal website and links out to your full stats page.
+            </p>
+            <div class="sc-swatch-row" style="margin-top:14px">
+              <span class="sc-acc-badge">&lt;github-yearly-stats mode="calendar"&gt;</span>
+            </div>
+          </div>
+          <a class="sc-inline-link" href="examples/portfolio-embed.html">Open live portfolio →</a>
+        </article>
+      </div>
+    </section>
+
+    <section aria-label="Key capabilities">
+      <div class="sc-section-head">
+        <div>
+          <h2 class="sc-section-title">Why Build It This Way?</h2>
+          <p class="sc-section-sub">Designed for multi-account developers who care about accuracy, privacy, and zero maintenance.</p>
+        </div>
+      </div>
+
+      <div class="sc-grid-2">
+        <div class="sc-card">
+          <div>
+            <span class="sc-card-tag">Git-Native Accuracy</span>
+            <h3 style="margin-top:10px">Real <code>+/-</code> Lines &amp; Languages</h3>
+            <p style="margin-top:6px">
+              Unlike API-only trackers that guess or hit rate limits, the collector clones bare repos with <code>actions/cache</code> and reads <code>git log --numstat</code> directly — excluding lockfiles and minified bundles.
+            </p>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div>
+            <span class="sc-card-tag">Zero-Trust Privacy</span>
+            <h3 style="margin-top:10px">Your Tokens Never Leave Your Repo</h3>
+            <p style="margin-top:6px">
+              No third-party SaaS ever gets access to your private code. Your GitHub Action runs inside your own account, and private repo names default to safe aggregation (<code>Private Repos (N)</code>).
+            </p>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div>
+            <span class="sc-card-tag">Effortless Auth</span>
+            <h3 style="margin-top:10px">3 Ways to Connect Multiple Accounts</h3>
+            <p style="margin-top:6px">
+              Auto-import accounts from <code>gh auth login</code>, sign in via GitHub OAuth Device Flow in separate browser profiles, or paste read-only Fine-Grained PATs.
+            </p>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div>
+            <span class="sc-card-tag">Zero-Dep Web Component</span>
+            <h3 style="margin-top:10px">Standalone Page + Portfolio Embed</h3>
+            <p style="margin-top:6px">
+              Host the full page free on GitHub Pages, and drop <code>&lt;github-yearly-stats&gt;</code> onto any Astro, Next.js, Hugo, or static HTML portfolio pointing to your JSON.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quick-start" aria-label="Quick start options">
+      <div class="sc-section-head">
+        <div>
+          <h2 class="sc-section-title">Launch Yours in Under 2 Minutes</h2>
+          <p class="sc-section-sub">Pick the interactive CLI wizard or pure browser template setup.</p>
+        </div>
+      </div>
+
+      <div class="sc-grid-2">
+        <div class="sc-card">
+          <div>
+            <span class="sc-card-tag">Option A · 60-Second CLI</span>
+            <h3 style="margin-top:10px">Run <code>npx unified-git-stats</code></h3>
+            <ol class="sc-steps-list" style="margin-top:12px">
+              <li>Connect 1, 2, or more GitHub accounts via <code>gh</code> CLI, OAuth Device Flow, or Fine-Grained PAT.</li>
+              <li>Customize display labels, accent colors, and private repo privacy defaults.</li>
+              <li>Let the wizard create your GitHub Pages repo, upload Actions secrets, enable Pages, and trigger the first build.</li>
+            </ol>
+          </div>
+          <div class="sc-cmd-pill" style="width:fit-content">
+            <span class="sc-cmd-prompt">$</span>
+            <code>npx unified-git-stats</code>
+            <button type="button" class="sc-copy-chip" data-copy-text="npx unified-git-stats">Copy</button>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div>
+            <span class="sc-card-tag">Option B · Browser Only</span>
+            <h3 style="margin-top:10px">Click "Use this template" on GitHub</h3>
+            <ol class="sc-steps-list" style="margin-top:12px">
+              <li>Create your own repo from the <code>unified-git-stats</code> GitHub Template.</li>
+              <li>Set <strong>Settings → Pages → Source</strong> to <strong>GitHub Actions</strong>.</li>
+              <li>Run the workflow for instant public stats — or add read-only <code>GH_TOKEN_1</code>, <code>GH_TOKEN_2</code> secrets and list accounts in <code>accounts.config.json</code>.</li>
+            </ol>
+          </div>
+          <a class="sc-btn-secondary" style="width:fit-content" href="https://github.com/daveklee/unified-git-stats/generate" target="_blank" rel="noopener noreferrer">
+            Create from Template ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="sc-callout" style="margin-top:16px">
+        <span>
+          <strong>Privacy invariant:</strong> <code>exposePrivateRepoNames</code> is <code>false</code> by default everywhere. Weekly Actions deploy directly to GitHub Pages without bot commits in your repo history.
+        </span>
+        <a class="sc-inline-link" href="https://github.com/daveklee/unified-git-stats#readme" target="_blank" rel="noopener noreferrer">Read full docs ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sc-footer">
+    <span>Unified Git Stats · MIT License · Built by Dave Klee</span>
+    <nav class="sc-footer-links" aria-label="Footer links">
+      <a href="examples/duo-builder.html">2-Account Example</a>
+      <a href="examples/triple-stack.html">3-Account Example</a>
+      <a href="examples/portfolio-embed.html">Portfolio Embed</a>
+      <a href="https://github.com/daveklee/unified-git-stats" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+    </nav>
+  </footer>
+
+  <script type="module" src="github-stats-widget.js"></script>
+  <script type="module" src="showcase.js"></script>
+</body>
+</html>

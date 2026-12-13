@@ -1,0 +1,119 @@
+name: Refresh Unified Git Stats
+
+on:
+  schedule:
+    # Weekly refresh every Monday at 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'Pages deploy target (auto = showcase on upstream template repo, site on user repos)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - showcase
+          - site
+  push:
+    branches:
+      - main
+    paths:
+      - 'accounts.config.json'
+      - 'site/**'
+      - 'showcase/**'
+      - 'scripts/**'
+      - 'src/**'
+      - '.github/workflows/refresh-stats.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Determine Pages deploy target
+        id: target
+        env:
+          DEPLOY_TARGET_INPUT: ${{ inputs.deploy_target || 'auto' }}
+          GITHUB_REPO: ${{ github.repository }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const input = process.env.DEPLOY_TARGET_INPUT || "auto";
+            const repo = process.env.GITHUB_REPO || "";
+            const cfg = JSON.parse(fs.readFileSync("accounts.config.json", "utf8"));
+            const hasAccounts = Array.isArray(cfg.accounts) && cfg.accounts.length > 0;
+            const useShowcase =
+              input === "showcase" ||
+              (input === "auto" && repo === "daveklee/unified-git-stats" && !hasAccounts);
+            const mode = useShowcase ? "showcase" : "site";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `mode=${mode}\nartifact_path=${mode}\n`);
+            console.log(`Selected GitHub Pages target: ${mode} (repo=${repo}, input=${input}, hasAccounts=${hasAccounts})`);
+          '
+
+      - name: Run test suite
+        if: steps.target.outputs.mode == 'showcase'
+        run: npm test
+
+      - name: Build promotional showcase & examples
+        if: steps.target.outputs.mode == 'showcase'
+        run: node scripts/build-showcase.mjs
+
+      - name: Restore bare git repo cache
+        if: steps.target.outputs.mode == 'site'
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/github-stats-repos
+            .cache/github-stats-manifest.json
+          key: github-stats-${{ runner.os }}-${{ hashFiles('accounts.config.json') }}
+          restore-keys: |
+            github-stats-${{ runner.os }}-
+
+      - name: Collect git statistics across accounts
+        if: steps.target.outputs.mode == 'site'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          GH_TOKEN_1: ${{ secrets.GH_TOKEN_1 }}
+          GH_TOKEN_2: ${{ secrets.GH_TOKEN_2 }}
+          GH_TOKEN_3: ${{ secrets.GH_TOKEN_3 }}
+          GH_TOKEN_4: ${{ secrets.GH_TOKEN_4 }}
+          GH_TOKEN_5: ${{ secrets.GH_TOKEN_5 }}
+          GH_TOKEN_6: ${{ secrets.GH_TOKEN_6 }}
+        run: node scripts/refresh.mjs --allow-public-fallback
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.target.outputs.artifact_path }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

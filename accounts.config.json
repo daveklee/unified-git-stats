@@ -1,0 +1,20 @@
+{
+  "profile": {
+    "name": "",
+    "title": "Yearly Code Activity",
+    "subtitle": "Unified commits, lines, languages, and coding rhythms across GitHub accounts",
+    "website": "",
+    "accent": "#34d399"
+  },
+  "timezone": "auto",
+  "options": {
+    "includePrivate": true,
+    "includeForks": false,
+    "includeMerges": false,
+    "ignoreLockfiles": true,
+    "exposePrivateRepoNames": false,
+    "concurrency": 4,
+    "excludeRepos": []
+  },
+  "accounts": []
+}

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Portfolio Calendar Embed Example — Unified Git Stats</title>
+  <meta name="description" content="Mock developer portfolio showing the compact github-yearly-stats Web Component embedded in a Projects section.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Crect x='5' y='5' width='9' height='9' rx='2.5' fill='%2334d399'/%3E%3Crect x='18' y='5' width='9' height='9' rx='2.5' fill='%2334d399' fill-opacity='.45'/%3E%3Crect x='5' y='18' width='9' height='9' rx='2.5' fill='%23a78bfa' fill-opacity='.7'/%3E%3Crect x='18' y='18' width='9' height='9' rx='2.5' fill='%2334d399'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../showcase.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="ugs-example-bar">
+    <div class="ugs-example-bar-inner">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a href="../index.html">← All Showcase Examples</a>
+        <span class="ugs-example-pill">Example 3 · Compact Calendar Embedded in a Portfolio</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <a href="duo-builder.html">View Full Stats Page →</a>
+        <a href="https://github.com/daveklee/unified-git-stats/generate" target="_blank" rel="noopener noreferrer">Use Template ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="sc-topbar">
+    <div class="sc-topbar-inner">
+      <span class="sc-brand">
+        <span class="sc-dot" aria-hidden="true"></span>
+        <span>Alex Rivera · Sample Portfolio</span>
+      </span>
+      <div class="sc-topbar-actions">
+        <button type="button" id="themeToggle" class="sc-btn-ghost" aria-label="Toggle color theme">
+          <span class="theme-when-dark" aria-hidden="true">☀︎ Light</span>
+          <span class="theme-when-light" aria-hidden="true">☾ Dark</span>
+          <span class="visually-hidden theme-when-dark">Switch to light theme</span>
+          <span class="visually-hidden theme-when-light">Switch to dark theme</span>
+        </button>
+        <a class="sc-btn-ghost" href="duo-builder.html">Full Stats →</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="sc-main" tabindex="-1">
+    <section class="pf-header" aria-label="Developer profile">
+      <span class="pf-role">Systems &amp; Design Engineer</span>
+      <h1 class="pf-name">Alex Rivera</h1>
+      <p class="pf-bio">
+        Building developer tools, edge caching primitives, and zero-dependency web interfaces across my personal GitHub (<code>@alex-personal</code>) and studio account (<code>@alex-work</code>).
+      </p>
+    </section>
+
+    <section aria-label="Selected projects">
+      <div class="sc-section-head">
+        <div>
+          <h2 class="sc-section-title">Selected Projects</h2>
+          <p class="sc-section-sub">A typical portfolio section paired with a live unified activity calendar right below.</p>
+        </div>
+      </div>
+
+      <div class="sc-grid-3">
+        <article class="sc-card">
+          <div>
+            <span class="sc-card-tag">TypeScript · Web Components</span>
+            <h3 style="margin-top:10px">unified-git-stats</h3>
+            <p style="margin-top:6px">Shadow DOM contribution dashboard aggregating commits, line diffs, and coding rhythms across accounts.</p>
+          </div>
+        </article>
+        <article class="sc-card">
+          <div>
+            <span class="sc-card-tag">Go · Edge Networking</span>
+            <h3 style="margin-top:10px">edge-cache-kit</h3>
+            <p style="margin-top:6px">Lightweight stale-while-revalidate HTTP cache middleware with deterministic request coalescing.</p>
+          </div>
+        </article>
+        <article class="sc-card">
+          <div>
+            <span class="sc-card-tag">Rust · WebGPU</span>
+            <h3 style="margin-top:10px">shader-lab</h3>
+            <p style="margin-top:6px">Interactive fragment shader playground compiling WGSL live in the browser.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-label="Embedded unified code activity">
+      <div class="sc-section-head">
+        <div>
+          <h2 class="sc-section-title">Unified Code Activity</h2>
+          <p class="sc-section-sub">Live <code>&lt;github-yearly-stats mode="calendar"&gt;</code> widget embedded with two HTML tags.</p>
+        </div>
+      </div>
+
+      <github-yearly-stats
+        class="ugs-widget"
+        src="../data/duo-builder.json"
+        mode="calendar"
+        href="duo-builder.html"
+        cta-label="Explore Full Stats"
+        default-year="last-12-months"
+        default-account="all"
+        theme="auto"
+      ></github-yearly-stats>
+    </section>
+
+    <section aria-label="Embed snippet">
+      <div class="pf-code-card">
+        <div class="pf-code-head">
+          <span>HTML Snippet Used Above</span>
+          <button type="button" class="sc-copy-chip" data-copy-target="portfolioSnippet">Copy snippet</button>
+        </div>
+        <pre><code id="portfolioSnippet">&lt;script type="module" src="https://&lt;your-user&gt;.github.io/git-stats/github-stats-widget.js"&gt;&lt;/script&gt;
+
+&lt;github-yearly-stats
+  src="https://&lt;your-user&gt;.github.io/git-stats/data/github-stats.json"
+  mode="calendar"
+  href="https://&lt;your-user&gt;.github.io/git-stats/"
+  cta-label="Explore Full Stats"
+  default-year="last-12-months"
+  default-account="all"&gt;
+&lt;/github-yearly-stats&gt;</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sc-footer">
+    <span>Sample Portfolio Embed · Powered by unified-git-stats</span>
+    <nav class="sc-footer-links" aria-label="Footer links">
+      <a href="../index.html">Showcase Home</a>
+      <a href="duo-builder.html">2-Account Example</a>
+      <a href="triple-stack.html">3-Account Example</a>
+      <a href="https://github.com/daveklee/unified-git-stats" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+  </footer>
+
+  <script type="module" src="../github-stats-widget.js"></script>
+  <script type="module" src="../showcase.js"></script>
+</body>
+</html>
