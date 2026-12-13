@@ -1,0 +1,59 @@
+{
+  "name": "unified-git-stats",
+  "version": "0.1.0",
+  "description": "Generate a free, auto-updating unified GitHub stats page across multiple GitHub accounts.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Dave Klee",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daveklee/unified-git-stats.git"
+  },
+  "homepage": "https://daveklee.github.io/unified-git-stats/",
+  "bugs": {
+    "url": "https://github.com/daveklee/unified-git-stats/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "github",
+    "git",
+    "stats",
+    "contributions",
+    "heatmap",
+    "web-component",
+    "github-pages",
+    "github-actions",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "bin": {
+    "unified-git-stats": "./bin/cli.mjs"
+  },
+  "exports": {
+    ".": "./src/lib/refresh.mjs",
+    "./widget": "./site/github-stats-widget.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "src/",
+    "site/",
+    "accounts.config.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "refresh": "node scripts/refresh.mjs",
+    "demo": "node scripts/refresh.mjs --demo",
+    "preview": "node bin/cli.mjs preview",
+    "build:showcase": "node scripts/build-showcase.mjs",
+    "preview:showcase": "node bin/cli.mjs preview --showcase",
+    "test": "node --test tests/stats.test.mjs",
+    "prepublishOnly": "npm run demo && npm test"
+  }
+}

@@ -1,0 +1,9 @@
+.cache/
+.env
+.env.*
+node_modules/
+*.tgz
+.DS_Store
+showcase/github-stats-widget.js
+showcase/site-styles.css
+showcase/data/

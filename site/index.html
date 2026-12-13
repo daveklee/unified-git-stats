@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Yearly Code Activity — Unified Git Stats</title>
+  <meta name="description" content="Unified yearly commit calendar, line statistics, languages, and coding rhythms across multiple GitHub accounts.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Crect x='5' y='5' width='9' height='9' rx='2.5' fill='%2334d399'/%3E%3Crect x='18' y='5' width='9' height='9' rx='2.5' fill='%2334d399' fill-opacity='.45'/%3E%3Crect x='5' y='18' width='9' height='9' rx='2.5' fill='%23a78bfa' fill-opacity='.7'/%3E%3Crect x='18' y='18' width='9' height='9' rx='2.5' fill='%2334d399'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="ugs-topbar">
+    <div class="ugs-topbar-inner">
+      <div class="ugs-brand">
+        <span class="ugs-brand-dot" aria-hidden="true"></span>
+        <span id="brandName" class="ugs-brand-name">Unified Git Stats</span>
+      </div>
+      <div class="ugs-topbar-actions">
+        <button type="button" id="themeToggle" class="ugs-btn-ghost" aria-label="Toggle color theme">
+          <span class="theme-when-dark" aria-hidden="true">☀︎ Light</span>
+          <span class="theme-when-light" aria-hidden="true">☾ Dark</span>
+          <span class="visually-hidden theme-when-dark">Switch to light theme</span>
+          <span class="visually-hidden theme-when-light">Switch to dark theme</span>
+        </button>
+        <button type="button" id="openEmbedBtn" class="ugs-btn-ghost">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>Embed</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="ugs-main" tabindex="-1">
+    <div id="demoBanner" class="ugs-demo-banner" hidden>
+      <div class="ugs-demo-banner-copy">
+        <span class="ugs-demo-pill">Sample Data</span>
+        <span>Viewing demo statistics. Run <code>npx unified-git-stats</code> or configure <code>accounts.config.json</code> to load your own GitHub accounts.</span>
+      </div>
+      <button type="button" id="dismissDemoBtn" class="ugs-demo-close" aria-label="Dismiss sample data notice">✕</button>
+    </div>
+
+    <section class="ugs-hero" aria-label="Code activity overview">
+      <div class="ugs-hero-glow" aria-hidden="true"></div>
+      <div class="ugs-hero-inner">
+        <div id="heroEyebrow" class="ugs-eyebrow">
+          <span class="ugs-brand-dot" aria-hidden="true"></span>
+          <span id="heroEyebrowText">Unified GitHub Activity</span>
+        </div>
+        <h1 id="heroTitle" class="ugs-title">Yearly Code Activity</h1>
+        <p id="heroSubtitle" class="ugs-subtitle">
+          Every commit, line change, language, and streak aggregated directly from git history across multiple GitHub accounts.
+        </p>
+        <div id="heroLinks" class="ugs-cta-row"></div>
+      </div>
+    </section>
+
+    <div id="loadError" class="ugs-error" role="alert" hidden></div>
+
+    <section class="ugs-widget-shell" aria-label="Interactive GitHub statistics">
+      <github-yearly-stats
+        id="statsWidget"
+        class="ugs-widget"
+        src="data/github-stats.json"
+        default-year="last-12-months"
+        default-account="all"
+        theme="auto"
+        hide-header
+        hide-theme-toggle
+      ></github-yearly-stats>
+    </section>
+  </main>
+
+  <footer class="ugs-footer">
+    <div class="ugs-footer-left">
+      <span id="footerMeta">Generated with unified-git-stats</span>
+    </div>
+    <nav id="footerLinks" class="ugs-footer-links" aria-label="Links">
+      <a href="https://github.com/daveklee/unified-git-stats" target="_blank" rel="noopener noreferrer">
+        Create your own with unified-git-stats ↗
+      </a>
+    </nav>
+  </footer>
+
+  <dialog id="embedDialog" class="ugs-dialog" closedby="any" aria-labelledby="embedDialogTitle">
+    <div class="ugs-dialog-head">
+      <div>
+        <h2 id="embedDialogTitle" class="ugs-dialog-title">Embed on Your Site</h2>
+        <p class="ugs-dialog-sub">Drop the zero-dependency Web Component onto any HTML, Astro, Next.js, or Hugo page.</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="ugs-dialog-close" aria-label="Close embed dialog">✕</button>
+      </form>
+    </div>
+
+    <div class="ugs-dialog-body">
+      <div class="ugs-snippet-block">
+        <div class="ugs-snippet-head">
+          <span class="ugs-snippet-label">Full Interactive Dashboard</span>
+          <button type="button" class="ugs-copy-btn" data-copy-target="embedFullCode">Copy snippet</button>
+        </div>
+        <pre><code id="embedFullCode"></code></pre>
+      </div>
+
+      <div class="ugs-snippet-block">
+        <div class="ugs-snippet-head">
+          <span class="ugs-snippet-label">Compact Calendar Card</span>
+          <button type="button" class="ugs-copy-btn" data-copy-target="embedCompactCode">Copy snippet</button>
+        </div>
+        <pre><code id="embedCompactCode"></code></pre>
+      </div>
+    </div>
+
+    <div class="ugs-dialog-foot">
+      <form method="dialog">
+        <button type="submit" class="ugs-btn-primary">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="github-stats-widget.js"></script>
+  <script type="module" src="page.js"></script>
+</body>
+</html>
