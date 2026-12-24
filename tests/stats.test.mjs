@@ -169,6 +169,8 @@ test('CLI --help, --version, and refresh --help exit with code 0', async () => {
 
   const ref = await execFileAsync('node', [path.join(REPO_ROOT, 'scripts', 'refresh.mjs'), '--help']);
   assert.match(ref.stdout, /--allow-public-fallback/);
+  assert.match(ref.stdout, /--new-tech/);
+  assert.match(cli.stdout, /--new-tech/);
 });
 
 test('preview server serves index.html and demo github-stats.json', async () => {

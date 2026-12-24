@@ -405,3 +405,38 @@ export async function readBareRepoGitLog(repoDir, { includeMerges = false, marke
     throw err;
   }
 }
+
+/**
+ * Lists every file path present in a commit tree of a bare repository.
+ */
+export async function listBareRepoFilesAtCommit(repoDir, sha) {
+  try {
+    const { stdout } = await execFileAsync(
+      'git',
+      ['--git-dir', repoDir, 'ls-tree', '-r', '--name-only', sha],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    );
+    return stdout.split('\n').map((line) => line.trim()).filter(Boolean);
+  } catch (err) {
+    if (String(err.stderr || err.message).includes('does not have any commits')) {
+      return [];
+    }
+    return [];
+  }
+}
+
+/**
+ * Reads a single file from a commit in a bare repository. Returns null when missing.
+ */
+export async function readBareRepoFileAtCommit(repoDir, sha, filePath) {
+  try {
+    const { stdout } = await execFileAsync(
+      'git',
+      ['--git-dir', repoDir, 'show', `${sha}:${filePath}`],
+      { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
+    );
+    return stdout;
+  } catch {
+    return null;
+  }
+}

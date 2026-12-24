@@ -41,6 +41,8 @@ ${c.bold('Options:')}
   --repo <name>      Target GitHub repo name for deploy (default: git-stats)
   --demo             Generate sample data during refresh
   --no-fetch         Re-aggregate from local .cache/ without calling GitHub
+  --new-tech         Print newly used technologies, plugins, tools, and libraries
+  --since <period>   Window for --new-tech (default: last-12-months)
   -h, --help         Show this help text
   -v, --version      Show version
 `);
@@ -215,8 +217,9 @@ async function main() {
   const cwd = process.cwd();
 
   if (command === 'demo') {
+    const parsed = parseRefreshArgs(restArgs);
     await copyStaticTemplateIfNeeded(cwd);
-    await refreshStats({ cwd, demo: true });
+    await refreshStats({ cwd, ...parsed, demo: true });
     return;
   }
 

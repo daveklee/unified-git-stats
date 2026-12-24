@@ -15,6 +15,8 @@ export function parseRefreshArgs(argv) {
     ignoreLockfiles: undefined,
     exposePrivateRepoNames: undefined,
     timezone: undefined,
+    newTech: false,
+    since: undefined,
     help: false
   };
 
@@ -31,7 +33,11 @@ export function parseRefreshArgs(argv) {
     else if (flag === '--output' && argv[i + 1]) args.output = argv[++i];
     else if (flag === '--cache-dir' && argv[i + 1]) args.cacheDir = argv[++i];
     else if (flag === '--timezone' && argv[i + 1]) args.timezone = argv[++i];
-    else if (flag === '-h' || flag === '--help') args.help = true;
+    else if (flag === '--new-tech') args.newTech = true;
+    else if (flag === '--since' && argv[i + 1]) {
+      args.since = argv[++i];
+      args.newTech = true;
+    } else if (flag === '-h' || flag === '--help') args.help = true;
   }
   return args;
 }
@@ -57,6 +63,8 @@ Options:
   --include-lockfiles      Include lockfiles/minified files in line counts
   --expose-private-names   Show private repository names instead of aggregating them
   --timezone <IANA>        Override timezone (e.g. America/New_York)
+  --new-tech               Print newly used technologies, plugins, tools, and libraries
+  --since <period>         Window for --new-tech: last-12-months (default), 2026, YYYY-MM-DD, 90d, 12m, 1y, all-time
   -h, --help               Show this help text
 `);
     return;

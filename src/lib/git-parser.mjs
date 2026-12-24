@@ -1,4 +1,4 @@
-import { detectLanguage, isIgnoredLockOrGenerated } from './languages.mjs';
+import { detectLanguage, isIgnoredLockOrGenerated, normalizeGitPath } from './languages.mjs';
 
 export const COMMIT_MARKER = '<<<GHS_COMMIT>>>';
 
@@ -18,7 +18,7 @@ function matchesAuthorFilter(commit, normalizedFilters) {
  * Also supports legacy 2-field format (%H%x1f%at).
  *
  * Returns an array of commit objects:
- *   { sha, timestamp, authorEmail, authorName, additions, deletions, filesChanged, languages }
+ *   { sha, timestamp, authorEmail, authorName, additions, deletions, filesChanged, languages, paths }
  */
 export function parseGitLogNumstat(output, { ignoreLockfiles = true, authorFilter = [] } = {}) {
   if (!output || !output.trim()) return [];
@@ -58,7 +58,8 @@ export function parseGitLogNumstat(output, { ignoreLockfiles = true, authorFilte
         additions: 0,
         deletions: 0,
         filesChanged: 0,
-        languages: {}
+        languages: {},
+        paths: []
       };
       continue;
     }
@@ -80,6 +81,7 @@ export function parseGitLogNumstat(output, { ignoreLockfiles = true, authorFilte
     }
 
     current.filesChanged += 1;
+    current.paths.push(normalizeGitPath(filePath));
 
     // Binary files report "-" for additions and deletions
     const additions = addStr === '-' ? 0 : Number.parseInt(addStr, 10) || 0;

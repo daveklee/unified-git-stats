@@ -7,11 +7,19 @@ import {
   resolveAccountToken,
   listAccountRepositories,
   syncBareRepository,
-  readBareRepoGitLog
+  readBareRepoGitLog,
+  listBareRepoFilesAtCommit,
+  readBareRepoFileAtCommit
 } from './github-api.mjs';
 import { COMMIT_MARKER, parseGitLogNumstat } from './git-parser.mjs';
-import { aggregateStats } from './aggregator.mjs';
+import { aggregateStats, createDatePartsFormatter } from './aggregator.mjs';
 import { generateDemoStats } from './demo-data.mjs';
+import {
+  buildDemoNewTechReport,
+  buildNewTechReport,
+  printNewTechReport,
+  resolveTechPeriod
+} from './tech-inventory.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PACKAGE_ROOT = path.resolve(__dirname, '../..');
@@ -73,11 +81,19 @@ export async function refreshStats(opts = {}) {
   const log = opts.quiet ? () => {} : (...a) => console.log(...a);
 
   if (opts.demo) {
-    const dataset = generateDemoStats({ referenceDate: opts.referenceDate || new Date() });
+    const referenceDate = opts.referenceDate || new Date();
+    const dataset = generateDemoStats({ referenceDate });
     await fs.mkdir(path.dirname(outputPath), { recursive: true });
     await fs.writeFile(outputPath, JSON.stringify(dataset), 'utf8');
     log(`✓ Wrote sample stats dataset to ${path.relative(cwd, outputPath) || outputPath}`);
-    return { dataset, outputPath, mode: 'demo' };
+    let newTech = null;
+    if (opts.newTech) {
+      newTech = buildDemoNewTechReport(
+        resolveTechPeriod(opts.since, { referenceDate, timezone: dataset.meta.timezone })
+      );
+      if (!opts.quiet) printNewTechReport(newTech, log);
+    }
+    return { dataset, outputPath, mode: 'demo', newTech };
   }
 
   await loadDotEnv(envPath);
@@ -127,6 +143,7 @@ export async function refreshStats(opts = {}) {
 
   const enrichedAccounts = [];
   const rawCommits = [];
+  const repoSnapshots = [];
   const nextManifest = { updatedAt: new Date().toISOString(), accounts: {} };
 
   for (const account of effectiveAccounts) {
@@ -198,14 +215,25 @@ export async function refreshStats(opts = {}) {
           );
         }
 
-        return parsed.map((c) => ({
+        const commits = parsed.map((c) => ({
           ...c,
           accountId: account.id,
           repoName: repo.name,
           repoFullName: repo.fullName,
           repoUrl: repo.htmlUrl,
-          isPrivate: repo.isPrivate
+          isPrivate: repo.isPrivate,
+          exposePrivateRepoNames: options.exposePrivateRepoNames
         }));
+
+        if (opts.newTech) {
+          repoSnapshots.push({
+            commits,
+            listFilesAtCommit: (sha) => listBareRepoFilesAtCommit(repoDir, sha),
+            readFileAtCommit: (sha, filePath) => readBareRepoFileAtCommit(repoDir, sha, filePath)
+          });
+        }
+
+        return commits;
       } catch (err) {
         completed += 1;
         console.warn(`\n  [warn] Skipping ${repo.fullName}: ${err.message}`);
@@ -274,5 +302,25 @@ export async function refreshStats(opts = {}) {
     `  All time:       ${summaryAll.commits.toLocaleString()} commits across ${summaryAll.reposTouched} active repos`
   );
 
-  return { dataset, outputPath, mode: 'live' };
+  let newTech = null;
+  if (opts.newTech) {
+    const timezone = opts.timezone || config.timezone || 'auto';
+    const { getParts } = createDatePartsFormatter(timezone);
+    for (const snapshot of repoSnapshots) {
+      for (const commit of snapshot.commits) {
+        commit.dateKey = getParts(commit.timestamp).dateKey;
+      }
+    }
+
+    log('\nScanning git history for newly used technologies...');
+    newTech = await buildNewTechReport({
+      repoSnapshots,
+      since: opts.since,
+      timezone,
+      referenceDate: opts.referenceDate || new Date()
+    });
+    if (!opts.quiet) printNewTechReport(newTech, log);
+  }
+
+  return { dataset, outputPath, mode: 'live', newTech };
 }

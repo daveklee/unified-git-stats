@@ -81,6 +81,8 @@ Useful `refresh` flags:
 - `--include-forks` / `--include-merges` / `--include-lockfiles`
 - `--expose-private-names` — show private repo names instead of aggregating them
 - `--timezone America/New_York` — override timezone
+- `--new-tech` — print newly used technologies, plugins, tools, and libraries on the CLI (off by default)
+- `--since last-12-months` — time window for `--new-tech` (also accepts `2026`, `YYYY-MM-DD`, `90d`, `12m`, `1y`, or `all-time`; passing `--since` enables the new-tech list)
 
 ---
 
