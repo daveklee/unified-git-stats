@@ -218,7 +218,7 @@
             <span class="sc-card-tag">Effortless Auth</span>
             <h3 style="margin-top:10px">3 Ways to Connect Multiple Accounts</h3>
             <p style="margin-top:6px">
-              Auto-import accounts from <code>gh auth login</code>, sign in via GitHub OAuth Device Flow in separate browser profiles, or paste read-only Fine-Grained PATs.
+              Auto-import accounts from <code>gh auth login</code>, then create read-only Fine-Grained PATs for GitHub Actions. Rotate those tokens later with <code>npx unified-git-stats auth</code>.
             </p>
           </div>
         </div>
@@ -249,7 +249,7 @@
             <span class="sc-card-tag">Option A · 60-Second CLI</span>
             <h3 style="margin-top:10px">Run <code>npx unified-git-stats</code></h3>
             <ol class="sc-steps-list" style="margin-top:12px">
-              <li>Connect 1, 2, or more GitHub accounts via <code>gh</code> CLI, OAuth Device Flow, or Fine-Grained PAT.</li>
+              <li>Connect 1, 2, or more GitHub accounts. The wizard opens a prefilled read-only PAT form for each account.</li>
               <li>Customize display labels, accent colors, and private repo privacy defaults.</li>
               <li>Let the wizard create your GitHub Pages repo, upload Actions secrets, enable Pages, and trigger the first build.</li>
             </ol>
@@ -268,7 +268,7 @@
             <ol class="sc-steps-list" style="margin-top:12px">
               <li>Create your own repo from the <code>unified-git-stats</code> GitHub Template.</li>
               <li>Set <strong>Settings → Pages → Source</strong> to <strong>GitHub Actions</strong>.</li>
-              <li>Run the workflow for instant public stats — or run <code>npx unified-git-stats</code> to create read-only PATs, <code>GH_TOKEN_1</code> / <code>GH_TOKEN_2</code> secrets, and <code>accounts.config.json</code>.</li>
+              <li>Run the workflow for instant public stats — or run <code>npx unified-git-stats</code> to create read-only PATs, <code>GH_TOKEN_1</code> / <code>GH_TOKEN_2</code> secrets, and <code>accounts.config.json</code>. Rotate later with <code>npx unified-git-stats auth</code>.</li>
             </ol>
           </div>
           <a class="sc-btn-secondary" style="width:fit-content" href="https://github.com/daveklee/unified-git-stats/generate" target="_blank" rel="noopener noreferrer">

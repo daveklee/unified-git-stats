@@ -1,6 +1,6 @@
 {
   "name": "unified-git-stats",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Generate a free, auto-updating unified GitHub stats page across multiple GitHub accounts.",
   "type": "module",
   "license": "MIT",

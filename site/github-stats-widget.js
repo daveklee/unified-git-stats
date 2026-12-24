@@ -212,6 +212,7 @@ const STYLES = `
 }
 
 .ghs-root {
+  position: relative;
   container-type: inline-size;
   background: var(--ghs-bg);
   color: var(--ghs-text);
@@ -727,7 +728,7 @@ const STYLES = `
 /* Floating tooltip */
 .ghs-tooltip {
   position: absolute;
-  z-index: 20;
+  z-index: 40;
   pointer-events: none;
   background: var(--ghs-tooltip-bg);
   color: var(--ghs-tooltip-text);
@@ -1728,7 +1729,6 @@ class GithubYearlyStatsElement extends HTMLElement {
 
             <div class="ghs-heatmap-wrap">
               ${heatmapHtml}
-              <div class="ghs-tooltip" role="tooltip" aria-hidden="true"></div>
             </div>
 
             <div class="ghs-heatmap-footer">
@@ -1736,6 +1736,7 @@ class GithubYearlyStatsElement extends HTMLElement {
               ${calLegendHtml}
             </div>
           </section>
+          <div class="ghs-tooltip" role="tooltip" aria-hidden="true"></div>
         </div>
       `;
 
@@ -2101,7 +2102,6 @@ class GithubYearlyStatsElement extends HTMLElement {
             </div>
             <div class="ghs-heatmap-wrap">
               ${heatmapBodyHtml}
-              <div class="ghs-tooltip" role="tooltip" aria-hidden="true"></div>
             </div>
             <div class="ghs-heatmap-footer">
               <span>Every commit across your repositories counted — regardless of git author email.</span>
@@ -2222,6 +2222,7 @@ class GithubYearlyStatsElement extends HTMLElement {
             <span>Updated ${fmtDateNice(data.meta.referenceDate)} · ${data.meta.options?.includeMerges ? 'Merges included' : 'Non-merge commits'}</span>
           </footer>
         </div>
+        <div class="ghs-tooltip" role="tooltip" aria-hidden="true"></div>
       </div>
     `;
 
@@ -2274,8 +2275,9 @@ class GithubYearlyStatsElement extends HTMLElement {
 
     // Heatmap interactive tooltip (mouse + keyboard focus)
     const wrap = root.querySelector('.ghs-heatmap-wrap');
+    const layer = root.querySelector('.ghs-root');
     const tooltip = root.querySelector('.ghs-tooltip');
-    if (wrap && tooltip) {
+    if (wrap && layer && tooltip) {
       const showTip = (cell) => {
         const dateKey = cell.dataset.date;
         if (!dateKey) return;
@@ -2310,18 +2312,20 @@ class GithubYearlyStatsElement extends HTMLElement {
         `;
 
         const wrapRect = wrap.getBoundingClientRect();
+        const layerRect = layer.getBoundingClientRect();
         const cellRect = cell.getBoundingClientRect();
         tooltip.classList.add('is-visible');
         tooltip.setAttribute('aria-hidden', 'false');
 
         const tipW = tooltip.offsetWidth || 200;
         const tipH = tooltip.offsetHeight || 72;
-        let left = cellRect.left - wrapRect.left + cellRect.width / 2 - tipW / 2;
-        left = Math.max(4, Math.min(left, wrapRect.width - tipW - 4));
+        let left = cellRect.left - layerRect.left + cellRect.width / 2 - tipW / 2;
+        left = Math.max(4, Math.min(left, layerRect.width - tipW - 4));
 
-        let top = cellRect.top - wrapRect.top - tipH - 10;
-        if (top < 0) {
-          top = cellRect.bottom - wrapRect.top + 10;
+        const wrapTop = wrapRect.top - layerRect.top;
+        let top = cellRect.top - layerRect.top - tipH - 10;
+        if (top < wrapTop) {
+          top = cellRect.bottom - layerRect.top + 10;
         }
 
         tooltip.style.left = `${Math.round(left)}px`;

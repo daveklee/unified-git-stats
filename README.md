@@ -87,6 +87,14 @@ npx unified-git-stats auth --repo <you>/git-stats
 
 That command opens a prefilled read-only PAT form for each account, writes the new tokens to `.env`, and uploads them to Actions secrets when `gh` is signed in. Then re-run **Refresh Unified Git Stats**.
 
+### Updating an existing dashboard
+
+Your `git-stats` repo keeps its own copy of the page files. npm upgrades do not rewrite that repo automatically.
+
+1. Copy the latest `site/github-stats-widget.js`, `site/index.html`, `site/styles.css`, and `site/page.js` from this package or from [daveklee/unified-git-stats](https://github.com/daveklee/unified-git-stats) into your `git-stats` checkout.
+2. Commit and push. **Refresh Unified Git Stats** will rebuild GitHub Pages.
+3. If tokens need replacing, run `npx unified-git-stats@latest auth --repo <you>/git-stats` from that checkout.
+
 Useful `refresh` flags:
 - `--demo` — generate sample data without hitting GitHub
 - `--no-fetch` — re-aggregate from `.cache/github-stats-repos` offline
