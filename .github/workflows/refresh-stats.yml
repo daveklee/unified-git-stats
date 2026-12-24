@@ -88,6 +88,8 @@ jobs:
 
       - name: Collect git statistics across accounts
         if: steps.target.outputs.mode == 'site'
+        # If this step fails with Bad credentials, run `npx unified-git-stats auth`
+        # in a local checkout and rotate GH_TOKEN_* with read-only fine-grained PATs.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}

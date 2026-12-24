@@ -66,6 +66,9 @@ Options:
   --new-tech               Print newly used technologies, plugins, tools, and libraries
   --since <period>         Window for --new-tech: last-12-months (default), 2026, YYYY-MM-DD, 90d, 12m, 1y, all-time
   -h, --help               Show this help text
+
+If GitHub returns 401 Bad credentials, rotate tokens with:
+  npx unified-git-stats auth
 `);
     return;
   }

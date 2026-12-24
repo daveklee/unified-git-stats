@@ -1,13 +1,13 @@
 {
   "name": "unified-git-stats",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Generate a free, auto-updating unified GitHub stats page across multiple GitHub accounts.",
   "type": "module",
   "license": "MIT",
   "author": "Dave Klee",
   "repository": {
     "type": "git",
-    "url": "https://github.com/daveklee/unified-git-stats.git"
+    "url": "git+https://github.com/daveklee/unified-git-stats.git"
   },
   "homepage": "https://daveklee.github.io/unified-git-stats/",
   "bugs": {
@@ -31,7 +31,7 @@
     "node": ">=18.18.0"
   },
   "bin": {
-    "unified-git-stats": "./bin/cli.mjs"
+    "unified-git-stats": "bin/cli.mjs"
   },
   "exports": {
     ".": "./src/lib/refresh.mjs",
@@ -44,6 +44,7 @@
     "src/",
     "site/",
     "accounts.config.json",
+    ".env.example",
     "README.md",
     "LICENSE"
   ],

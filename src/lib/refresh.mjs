@@ -14,6 +14,7 @@ import {
 import { COMMIT_MARKER, parseGitLogNumstat } from './git-parser.mjs';
 import { aggregateStats, createDatePartsFormatter } from './aggregator.mjs';
 import { generateDemoStats } from './demo-data.mjs';
+import { formatInvalidTokenError } from './pat.mjs';
 import {
   buildDemoNewTechReport,
   buildNewTechReport,
@@ -161,10 +162,17 @@ export async function refreshStats(opts = {}) {
       });
       const effectiveIncludePrivate =
         options.includePrivate && Boolean(tokenInfo.token && !tokenInfo.isActionsDefault);
-      repos = await listAccountRepositories(account, tokenInfo, {
-        ...options,
-        includePrivate: effectiveIncludePrivate
-      });
+      try {
+        repos = await listAccountRepositories(account, tokenInfo, {
+          ...options,
+          includePrivate: effectiveIncludePrivate
+        });
+      } catch (err) {
+        if (err.status === 401) {
+          throw new Error(formatInvalidTokenError(account, account.auth?.tokenEnv));
+        }
+        throw err;
+      }
       const privCount = repos.filter((r) => r.isPrivate).length;
       log(`  Found ${repos.length} repositories (${repos.length - privCount} public, ${privCount} private)`);
     }

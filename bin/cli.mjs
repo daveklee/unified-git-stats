@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -8,12 +9,13 @@ import { stdin as input, stdout as output } from 'node:process';
 
 import { PACKAGE_ROOT, refreshStats } from '../src/lib/refresh.mjs';
 import { parseRefreshArgs } from '../scripts/refresh.mjs';
-import { c, runSetupWizard } from '../src/lib/auth-wizard.mjs';
+import { c, runAuthRotation, runSetupWizard } from '../src/lib/auth-wizard.mjs';
 import { DEFAULT_TEMPLATE_REPO, provisionGitHubPagesRepo } from '../src/lib/github-provisioner.mjs';
 import { startPreviewServer } from '../src/lib/preview-server.mjs';
 import { loadDotEnv, resolveAccountToken } from '../src/lib/github-api.mjs';
 import { buildShowcase } from '../scripts/build-showcase.mjs';
 
+const execFileAsync = promisify(execFile);
 const { version: VERSION } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8')
 );
@@ -31,6 +33,7 @@ ${c.bold('Commands:')}
   refresh       Collect commits and rebuild site/data/github-stats.json
   preview       Start a local static server for site/
   deploy        Create/update your GitHub Pages template repo and trigger Actions
+  auth          Rotate read-only PATs and update .env / GitHub Actions secrets
   demo          Generate sample multi-account data into site/data/github-stats.json
 
 ${c.bold('Options:')}
@@ -38,7 +41,7 @@ ${c.bold('Options:')}
   --port <port>      Port for local preview server (default: 4173)
   --showcase         Preview the promotional showcase & examples site
   --no-open          Do not automatically open the browser during preview
-  --repo <name>      Target GitHub repo name for deploy (default: git-stats)
+  --repo <name>      Target GitHub repo for deploy/auth (default: git-stats)
   --demo             Generate sample data during refresh
   --no-fetch         Re-aggregate from local .cache/ without calling GitHub
   --new-tech         Print newly used technologies, plugins, tools, and libraries
@@ -92,6 +95,50 @@ async function copyStaticTemplateIfNeeded(targetDir) {
   if (!hasGitignore) {
     await fs.writeFile(gitignorePath, '.cache/\n.env\n.env.*\n.DS_Store\n', 'utf8');
   }
+}
+
+function runGhWithStdin(args, stdinText) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('gh', args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    let stderr = '';
+    child.stdout.on('data', () => {});
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(stderr.trim() || `gh exited with code ${code}`));
+    });
+    child.stdin.end(stdinText);
+  });
+}
+
+async function upsertDotEnv(envPath, tokens) {
+  const existing = new Map();
+  try {
+    const raw = await fs.readFile(envPath, 'utf8');
+    for (const rawLine of raw.split('\n')) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eqIdx = line.indexOf('=');
+      if (eqIdx === -1) continue;
+      existing.set(line.slice(0, eqIdx).trim(), line.slice(eqIdx + 1));
+    }
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+
+  for (const item of tokens) {
+    existing.set(item.envName, item.token);
+  }
+
+  const lines = [
+    '# Local GitHub tokens for unified-git-stats (never commit this file)',
+    ...[...existing.entries()].map(([key, value]) => `${key}=${value}`)
+  ];
+  await fs.writeFile(envPath, `${lines.join('\n')}\n`, { encoding: 'utf8', mode: 0o600 });
+  await fs.chmod(envPath, 0o600).catch(() => {});
 }
 
 async function writeConfigAndEnv(cwd, config, tokens) {
@@ -235,6 +282,72 @@ async function main() {
     const noOpen = restArgs.includes('--no-open');
     const showcase = restArgs.includes('--showcase');
     await runPreview(cwd, port, { open: !noOpen, showcase });
+    return;
+  }
+
+  if (command === 'auth') {
+    await loadDotEnv(path.join(cwd, '.env'));
+    const config = JSON.parse(await fs.readFile(path.join(cwd, 'accounts.config.json'), 'utf8'));
+    const accounts = Array.isArray(config.accounts) ? config.accounts : [];
+    if (accounts.length === 0) {
+      throw new Error(
+        'No accounts found in accounts.config.json. Run this command inside your git-stats repo, or run `npx unified-git-stats` first.'
+      );
+    }
+
+    const repoFlag = getFlagValue(restArgs, '--repo') || 'git-stats';
+    const owner = accounts[0].username;
+    const fullRepo = repoFlag.includes('/') ? repoFlag : `${owner}/${repoFlag}`;
+    let canUploadSecrets = false;
+    try {
+      await execFileAsync('gh', ['auth', 'token', '--user', owner], { encoding: 'utf8' });
+      canUploadSecrets = true;
+    } catch {
+      canUploadSecrets = false;
+    }
+
+    const tokens = await runAuthRotation({
+      accounts,
+      uploadSecret: canUploadSecrets
+        ? (envName, token) => runGhWithStdin(['secret', 'set', envName, '--repo', fullRepo], token)
+        : null
+    });
+
+    if (tokens.length > 0) {
+      await upsertDotEnv(path.join(cwd, '.env'), tokens);
+      let configChanged = false;
+      for (const item of tokens) {
+        const account = accounts.find(
+          (entry) => entry.username?.toLowerCase() === item.username?.toLowerCase()
+        );
+        if (!account) continue;
+        if (account.auth?.method !== 'env' || account.auth?.tokenEnv !== item.envName) {
+          account.auth = { method: 'env', tokenEnv: item.envName };
+          configChanged = true;
+        }
+      }
+      if (configChanged) {
+        await fs.writeFile(
+          path.join(cwd, 'accounts.config.json'),
+          `${JSON.stringify(config, null, 2)}\n`,
+          'utf8'
+        );
+        console.log(`${c.green('✓')} Updated accounts.config.json to use env tokens`);
+      }
+      console.log(`${c.green('✓')} Updated .env (mode 0600, gitignored)`);
+      if (!canUploadSecrets) {
+        console.log(c.yellow(`gh is not signed in as @${owner}; update Actions secrets manually for ${fullRepo}.`));
+        console.log(c.dim('  Paste each token when prompted. Do not put the token on the command line.'));
+        for (const item of tokens) {
+          console.log(c.dim(`  gh secret set ${item.envName} --repo ${fullRepo}`));
+        }
+      } else {
+        console.log(`${c.green('✓')} Uploaded rotated secrets to ${fullRepo}`);
+        console.log(c.dim(`  Re-run the Refresh Unified Git Stats workflow on ${fullRepo} to publish fresh stats.`));
+      }
+    } else {
+      console.log('No tokens were rotated.');
+    }
     return;
   }
 

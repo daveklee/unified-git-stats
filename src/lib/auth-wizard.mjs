@@ -7,6 +7,7 @@ import {
   listGhCliAccounts,
   verifyGitHubToken
 } from './github-api.mjs';
+import { buildFineGrainedPatUrl } from './pat.mjs';
 
 export const ACCOUNT_COLORS = [
   '#34d399', // emerald
@@ -215,6 +216,40 @@ async function authenticateWithDeviceFlow({ clientId, includePrivate = true }) {
   throw new Error('GitHub Device Flow timed out before authorization completed.');
 }
 
+export async function collectReadOnlyPat(rl, { username, index = 0 } = {}) {
+  const url = buildFineGrainedPatUrl({ username });
+  console.log(`\n  Create a read-only fine-grained PAT for ${username ? `@${username}` : 'this account'}:`);
+  console.log(`  ${c.cyan(url)}`);
+  console.log(c.dim('    • Sign in as that GitHub account before generating the token'));
+  console.log(c.dim('    • Repository access: All repositories'));
+  console.log(c.dim('    • Contents: Read-only (Metadata stays Read-only)'));
+  console.log(c.dim('    • Expiration: No expiration, unless GitHub requires a date'));
+  console.log(c.dim('  GitHub shows the token only once. It is stored in .env / Actions secrets, never committed.\n'));
+  openUrlInBrowser(url);
+
+  const token = await promptSecret(rl, '  Paste token: ');
+  if (!token) {
+    throw new Error('No token entered.');
+  }
+  let viewer;
+  try {
+    viewer = await verifyGitHubToken(token);
+  } catch (err) {
+    if (err.status === 401) {
+      throw new Error('GitHub rejected that token. Generate a new one and paste it again.');
+    }
+    throw err;
+  }
+  if (username && viewer.login.toLowerCase() !== username.toLowerCase()) {
+    throw new Error(`That token belongs to @${viewer.login}, not @${username}.`);
+  }
+  return {
+    token,
+    tokenEnv: `GH_TOKEN_${index + 1}`,
+    viewer
+  };
+}
+
 async function addAccountFromToken(rl, { token, existingIds, index, defaultAuthMethod = 'env' }) {
   const viewer = await verifyGitHubToken(token);
   const id = slugifyAccountId(viewer.login, existingIds);
@@ -234,10 +269,12 @@ async function addAccountFromToken(rl, { token, existingIds, index, defaultAuthM
       color: /^#[0-9a-fA-F]{3,8}$/.test(colorInput) ? colorInput : defaultColor,
       auth: defaultAuthMethod === 'gh'
         ? { method: 'gh' }
-        : { method: 'env', tokenEnv }
+        : defaultAuthMethod === 'none'
+          ? { method: 'none' }
+          : { method: 'env', tokenEnv }
     },
-    token,
-    tokenEnv,
+    token: defaultAuthMethod === 'none' ? null : token,
+    tokenEnv: defaultAuthMethod === 'none' ? null : tokenEnv,
     viewer
   };
 }
@@ -274,9 +311,9 @@ export async function runSetupWizard({ clientId: cliClientId = '' } = {}) {
         true
       );
       if (useDetected) {
-        const useEnvForActions = await promptYesNo(
+        const createPats = await promptYesNo(
           rl,
-          'Also export tokens to .env / GitHub Actions Secrets so weekly cloud builds include private repos?',
+          'Create read-only fine-grained PATs for GitHub Actions so weekly cloud builds include private repos?',
           true
         );
 
@@ -285,14 +322,29 @@ export async function runSetupWizard({ clientId: cliClientId = '' } = {}) {
             ghAccounts.length === 1 ||
             (await promptYesNo(rl, `  Include @${ghAcc.login}?`, true));
           if (!includeThis) continue;
-          const token = await getGhCliToken(ghAcc.login);
-          const entry = await addAccountFromToken(rl, {
-            token,
-            existingIds,
-            index: collected.length,
-            defaultAuthMethod: useEnvForActions ? 'env' : 'gh'
-          });
-          collected.push(entry);
+
+          if (createPats) {
+            const pat = await collectReadOnlyPat(rl, {
+              username: ghAcc.login,
+              index: collected.length
+            });
+            const entry = await addAccountFromToken(rl, {
+              token: pat.token,
+              existingIds,
+              index: collected.length,
+              defaultAuthMethod: 'env'
+            });
+            collected.push(entry);
+          } else {
+            const token = await getGhCliToken(ghAcc.login);
+            const entry = await addAccountFromToken(rl, {
+              token,
+              existingIds,
+              index: collected.length,
+              defaultAuthMethod: 'gh'
+            });
+            collected.push(entry);
+          }
         }
       }
     }
@@ -344,31 +396,47 @@ export async function runSetupWizard({ clientId: cliClientId = '' } = {}) {
           }
 
           const includePriv = await promptYesNo(rl, '  Request private repository read access?', true);
-          const token = await authenticateWithDeviceFlow({
+          const deviceToken = await authenticateWithDeviceFlow({
             clientId: oauthClientId,
             includePrivate: includePriv
           });
-          const entry = await addAccountFromToken(rl, {
-            token,
-            existingIds,
-            index: collected.length,
-            defaultAuthMethod: 'env'
-          });
-          collected.push(entry);
-        } else if (authChoice.id === 'pat') {
-          console.log('\n  Create a read-only Fine-Grained PAT (recommended):');
-          console.log(`  ${c.cyan('https://github.com/settings/personal-access-tokens/new')}`);
-          console.log(c.dim('    • Repository access: All repositories'));
-          console.log(c.dim('    • Permissions → Repository: Contents (Read-only), Metadata (Read-only)'));
-          console.log(c.dim('  Or classic PAT: https://github.com/settings/tokens/new?description=Unified+Git+Stats&scopes=repo,read:user\n'));
-
-          const token = await promptSecret(rl, '  Paste token: ');
-          if (!token) {
-            console.log(c.yellow('  No token entered — try again.'));
-            continue;
+          const deviceViewer = await verifyGitHubToken(deviceToken);
+          const usePatForActions = includePriv
+            ? await promptYesNo(
+                rl,
+                `  Create a read-only PAT for @${deviceViewer.login} so GitHub Actions never stores a write-capable token?`,
+                true
+              )
+            : false;
+          if (usePatForActions) {
+            const pat = await collectReadOnlyPat(rl, {
+              username: deviceViewer.login,
+              index: collected.length
+            });
+            const entry = await addAccountFromToken(rl, {
+              token: pat.token,
+              existingIds,
+              index: collected.length,
+              defaultAuthMethod: 'env'
+            });
+            collected.push(entry);
+          } else {
+            const entry = await addAccountFromToken(rl, {
+              token: deviceToken,
+              existingIds,
+              index: collected.length,
+              defaultAuthMethod: includePriv ? 'env' : 'none'
+            });
+            collected.push(entry);
           }
+        } else if (authChoice.id === 'pat') {
+          const usernameHint = (await rl.question('  GitHub username for this token (optional): ')).trim().replace(/^@/, '');
+          const pat = await collectReadOnlyPat(rl, {
+            username: usernameHint,
+            index: collected.length
+          });
           const entry = await addAccountFromToken(rl, {
-            token,
+            token: pat.token,
             existingIds,
             index: collected.length,
             defaultAuthMethod: 'env'
@@ -381,19 +449,33 @@ export async function runSetupWizard({ clientId: cliClientId = '' } = {}) {
             console.log(`  Logged-in gh accounts: ${detected.map((a) => `@${a.login}`).join(', ')}`);
           }
           username = (await rl.question('  GitHub username for `gh`: ')).trim().replace(/^@/, '');
-          const token = await getGhCliToken(username || undefined);
-          const useEnv = await promptYesNo(
+          const createPat = await promptYesNo(
             rl,
-            '  Save token to .env / GitHub Secrets so GitHub Actions can refresh private repos automatically?',
+            '  Create a read-only PAT for GitHub Actions instead of reusing the gh login token?',
             true
           );
-          const entry = await addAccountFromToken(rl, {
-            token,
-            existingIds,
-            index: collected.length,
-            defaultAuthMethod: useEnv ? 'env' : 'gh'
-          });
-          collected.push(entry);
+          if (createPat) {
+            const pat = await collectReadOnlyPat(rl, {
+              username,
+              index: collected.length
+            });
+            const entry = await addAccountFromToken(rl, {
+              token: pat.token,
+              existingIds,
+              index: collected.length,
+              defaultAuthMethod: 'env'
+            });
+            collected.push(entry);
+          } else {
+            const token = await getGhCliToken(username || undefined);
+            const entry = await addAccountFromToken(rl, {
+              token,
+              existingIds,
+              index: collected.length,
+              defaultAuthMethod: 'gh'
+            });
+            collected.push(entry);
+          }
         } else {
           const username = (await rl.question('  GitHub username: ')).trim().replace(/^@/, '');
           if (!username) continue;
@@ -494,6 +576,54 @@ export async function runSetupWizard({ clientId: cliClientId = '' } = {}) {
         .map((e) => ({ username: e.account.username, token: e.token })),
       nextStep: nextStep.id
     };
+  } finally {
+    rl.close();
+  }
+}
+
+/**
+ * Rotates read-only PATs for configured accounts and optionally uploads Actions secrets.
+ */
+export async function runAuthRotation({
+  accounts = [],
+  uploadSecret
+} = {}) {
+  const rl = readline.createInterface({ input, output });
+  const tokens = [];
+  try {
+    console.log(c.bold('\nUnified Git Stats — Rotate read-only tokens'));
+    console.log(c.dim('GitHub requires you to generate each fine-grained PAT in the browser.\n'));
+
+    for (const [index, account] of accounts.entries()) {
+      if (!account?.username) continue;
+      if (account.auth?.method === 'none' || account.auth?.method === 'github_actions_default') {
+        console.log(c.dim(`  Skipping @${account.username} (public repos only; no token needed).`));
+        continue;
+      }
+      const tokenEnv = account.auth?.tokenEnv || `GH_TOKEN_${index + 1}`;
+      const rotate = await promptYesNo(
+        rl,
+        `Rotate ${tokenEnv} for @${account.username}?`,
+        true
+      );
+      if (!rotate) continue;
+
+      const pat = await collectReadOnlyPat(rl, {
+        username: account.username,
+        index
+      });
+      tokens.push({
+        envName: tokenEnv,
+        token: pat.token,
+        username: account.username
+      });
+      if (typeof uploadSecret === 'function') {
+        await uploadSecret(tokenEnv, pat.token);
+        console.log(c.green(`  ✓ Updated GitHub Actions secret ${tokenEnv}`));
+      }
+    }
+
+    return tokens;
   } finally {
     rl.close();
   }

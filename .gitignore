@@ -1,6 +1,7 @@
 .cache/
 .env
 .env.*
+!.env.example
 node_modules/
 *.tgz
 .DS_Store

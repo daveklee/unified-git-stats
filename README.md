@@ -42,10 +42,14 @@ npx unified-git-stats
 The wizard lets you connect **1 or more GitHub accounts** using whichever auth method is easiest:
 1. **`gh` CLI auto-detect** — automatically detects accounts already signed into `gh auth login`.
 2. **GitHub OAuth Device Flow** — one-time browser verification code (open in separate browser profiles/incognito for multiple accounts).
-3. **Guided Fine-Grained PAT** — least-privilege read-only token (`Contents: Read`, `Metadata: Read`).
+3. **Guided Fine-Grained PAT** — least-privilege read-only token (`Contents: Read`, `Metadata: Read`). The wizard opens a prefilled GitHub form for each account.
 4. **Public repositories only** — zero token needed.
 
-Then it writes `accounts.config.json` and `.env` (gitignored, `0600`), generates your local dashboard, and can **automatically create your public GitHub Pages repo, set your Actions secrets, enable Pages, and kick off the first build**.
+GitHub does not allow apps to mint personal access tokens automatically. The wizard opens the token form, you click **Generate token**, then paste it back into the terminal. Tokens are written to `.env` (gitignored, `0600`) and, on deploy, uploaded to Actions secrets over stdin.
+
+Then it writes `accounts.config.json`, generates your local dashboard, and can **automatically create your public GitHub Pages repo, set your Actions secrets, enable Pages, and kick off the first build**.
+
+Use a dedicated **git-stats** repo for your live dashboard. This `unified-git-stats` repository is the template/showcase.
 
 ---
 
@@ -55,9 +59,9 @@ Then it writes `accounts.config.json` and `.env` (gitignored, `0600`), generates
 2. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
 3. Trigger **Actions → Refresh Unified Git Stats → Run workflow** (or push a change).
    - **Single account, public repos only:** Literally **zero configuration** needed! When `accounts` in `accounts.config.json` is empty, the workflow automatically reads `GITHUB_REPOSITORY_OWNER` and builds your public stats using the built-in `GITHUB_TOKEN`.
-   - **Multiple accounts and/or private repos:**
-     1. Create a read-only **Fine-Grained PAT** per account (`Contents: Read-only`, `Metadata: Read-only`) at [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new) (or a classic `repo,read:user` token).
-     2. Add each token in **Settings → Secrets and variables → Actions** as `GH_TOKEN_1`, `GH_TOKEN_2`, etc.
+   - **Multiple accounts and/or private repos:** the easiest path is still Option A. Clone your new `git-stats` repo, then run `npx unified-git-stats` or `npx unified-git-stats auth --repo <you>/git-stats`. If you prefer the GitHub UI:
+     1. Create a read-only **Fine-Grained PAT** per account (`Contents: Read-only`, `Metadata: Read-only`, **All repositories**) at [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new). Prefer this over `gh` login tokens: `gh` tokens can write to repos and are invalidated when you sign in again.
+     2. Add each token in **Settings → Secrets and variables → Actions** as `GH_TOKEN_1`, `GH_TOKEN_2`, etc. From a terminal, pipe the token on stdin: `gh secret set GH_TOKEN_1 --repo <you>/git-stats`.
      3. Edit `accounts.config.json` to list your accounts (referencing `"tokenEnv": "GH_TOKEN_1"`, `"GH_TOKEN_2"`, etc.).
 
 Your dashboard goes live at `https://<your-username>.github.io/<repo-name>/` and refreshes automatically every Monday at `06:00 UTC` without adding bot commits to your git history.
@@ -71,8 +75,17 @@ npx unified-git-stats                 # Interactive setup wizard (default)
 npx unified-git-stats refresh         # Fetch repos & rebuild site/data/github-stats.json
 npx unified-git-stats preview         # Serve site/ locally at http://127.0.0.1:4173
 npx unified-git-stats deploy          # Provision/update your GitHub Pages repo from config
+npx unified-git-stats auth            # Rotate read-only PATs and update .env / Actions secrets
 npx unified-git-stats demo            # Regenerate sample multi-account dataset
 ```
+
+If a GitHub Action fails with `401 Bad credentials`, the stored `GH_TOKEN_*` secret is expired or was revoked. From your `git-stats` checkout:
+
+```bash
+npx unified-git-stats auth --repo <you>/git-stats
+```
+
+That command opens a prefilled read-only PAT form for each account, writes the new tokens to `.env`, and uploads them to Actions secrets when `gh` is signed in. Then re-run **Refresh Unified Git Stats**.
 
 Useful `refresh` flags:
 - `--demo` — generate sample data without hitting GitHub
@@ -170,8 +183,8 @@ import 'unified-git-stats/widget';
 ```
 
 ### Auth Methods
-- `{ "method": "env", "tokenEnv": "GH_TOKEN_1" }` — reads from `.env` locally or GitHub Actions Secrets in CI.
-- `{ "method": "gh" }` — reads locally from `gh auth token --user <username>`.
+- `{ "method": "env", "tokenEnv": "GH_TOKEN_1" }` — reads from `.env` locally or GitHub Actions Secrets in CI. Use a read-only fine-grained PAT here.
+- `{ "method": "gh" }` — reads locally from `gh auth token --user <username>`. Fine for local refreshes. Do not copy these tokens into Actions secrets.
 - `{ "method": "none" }` — public repositories only (unauthenticated).
 - `{ "method": "github_actions_default" }` — uses `GITHUB_TOKEN` in GitHub Actions for public repositories of `username`.
 

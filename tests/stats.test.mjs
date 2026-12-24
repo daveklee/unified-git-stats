@@ -12,6 +12,7 @@ import { aggregateStats } from '../src/lib/aggregator.mjs';
 import { generateDemoStats, generateTripleAccountDemoStats } from '../src/lib/demo-data.mjs';
 import { refreshStats, resolveFallbackAccounts } from '../src/lib/refresh.mjs';
 import { parseGhAuthStatus } from '../src/lib/github-api.mjs';
+import { buildFineGrainedPatUrl, formatInvalidTokenError } from '../src/lib/pat.mjs';
 import { startPreviewServer } from '../src/lib/preview-server.mjs';
 import { buildShowcase } from '../scripts/build-showcase.mjs';
 
@@ -171,6 +172,26 @@ test('CLI --help, --version, and refresh --help exit with code 0', async () => {
   assert.match(ref.stdout, /--allow-public-fallback/);
   assert.match(ref.stdout, /--new-tech/);
   assert.match(cli.stdout, /--new-tech/);
+  assert.match(cli.stdout, /\bauth\b/);
+});
+
+test('buildFineGrainedPatUrl prefills a read-only token form', () => {
+  const url = new URL(buildFineGrainedPatUrl({ username: '@alice' }));
+  assert.equal(url.origin + url.pathname, 'https://github.com/settings/personal-access-tokens/new');
+  assert.equal(url.searchParams.get('contents'), 'read');
+  assert.equal(url.searchParams.get('expires_in'), 'none');
+  assert.equal(url.searchParams.get('target_name'), 'alice');
+  assert.equal(url.searchParams.get('name'), 'git-stats-alice');
+});
+
+test('formatInvalidTokenError points at the auth rotate command', () => {
+  const message = formatInvalidTokenError(
+    { username: 'alice', auth: { tokenEnv: 'GH_TOKEN_1' } },
+    'GH_TOKEN_1'
+  );
+  assert.match(message, /@alice/);
+  assert.match(message, /GH_TOKEN_1/);
+  assert.match(message, /npx unified-git-stats auth/);
 });
 
 test('preview server serves index.html and demo github-stats.json', async () => {
